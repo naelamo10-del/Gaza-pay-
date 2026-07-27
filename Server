@@ -1,0 +1,47 @@
+const express = require('express');
+const cors = require('cors');
+const app = express();
+
+app.use(cors());
+app.use(express.json());
+
+const walletDatabase = {
+    "0599123456": { name: "أحمد محمد العلي", balance: 1200.00 },
+    "0598765432": { name: "محمود إبراهيم حسين", balance: 450.50 },
+    "0569001122": { name: "شركة الأمل للتجارة", balance: 5000.00 },
+    "0592111222": { name: "سارة خليل كمال", balance: 80.00 }
+};
+
+app.get('/api/lookup/:phone', (req, res) => {
+    const phone = req.params.phone;
+    const user = walletDatabase[phone];
+
+    if (user) {
+        res.json({ success: true, name: user.name });
+    } else {
+        res.status(404).json({ success: false, message: "المحفظة غير مسجلة" });
+    }
+});
+
+app.post('/api/transfer', (req, res) => {
+    const { senderPhone, recipientPhone, amount } = req.body;
+
+    const sender = walletDatabase[senderPhone];
+    const recipient = walletDatabase[recipientPhone];
+
+    if (!sender) return res.status(400).json({ success: false, message: "حساب المرسل غير موجود" });
+    if (!recipient) return res.status(400).json({ success: false, message: "حساب المستلم غير موجود" });
+    if (sender.balance < amount) return res.status(400).json({ success: false, message: "الرصيد غير كافٍ" });
+
+    sender.balance -= amount;
+    recipient.balance += amount;
+
+    res.json({
+        success: true,
+        message: `تم تحويل ${amount} ₪ بنجاح إلى ${recipient.name}`,
+        newBalance: sender.balance
+    });
+});
+
+const PORT = process.env.PORT || 3000;
+app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
